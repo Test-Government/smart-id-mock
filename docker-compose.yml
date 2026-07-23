@@ -1,0 +1,26 @@
+services:
+  eid-test-pki:
+    image: ee-eid-test-pki:latest
+    networks:
+      - smart-id
+
+  smart-id-mock:
+    build: .
+    image: smart-id-mock:latest
+    depends_on:
+      eid-test-pki:
+        condition: service_healthy
+    environment:
+      - PORT=8080
+      - PKI_BASE_URL=http://eid-test-pki:8082
+      - RP_UUID=00000000-0000-4000-8000-000000000000
+      - RP_NAME=DEMO
+      # Base for the device link. Must be the mock's externally reachable URL.
+      - DEVICE_LINK_BASE=http://localhost:9999/device-link
+    ports:
+      - "8080:8080"
+    networks:
+      - smart-id
+
+networks:
+  smart-id:

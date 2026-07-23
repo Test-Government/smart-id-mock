@@ -1,0 +1,8 @@
+# Force LF line endings so shell scripts and the Docker build are never checked
+# out as CRLF — a CRLF shebang breaks bash inside the Linux build image.
+* text=auto eol=lf
+
+# Explicit for the files that MUST stay LF:
+gradlew     text eol=lf
+*.sh        text eol=lf
+Dockerfile  text eol=lf

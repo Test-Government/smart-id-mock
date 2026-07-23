@@ -1,0 +1,1645 @@
+{
+  "openapi" : "3.1.0",
+  "info" : {
+    "title" : "smart-id-mock",
+    "version" : "0.1.0",
+    "description" : "Mock of the Smart-ID RP API v3."
+  },
+  "servers" : [ {
+    "url" : "http://localhost:8080",
+    "variables" : { }
+  } ],
+  "paths" : {
+    "/admin/accounts" : {
+      "get" : {
+        "tags" : [ "Admin" ],
+        "summary" : "List all configured accounts (built-in test accounts plus admin overrides)",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AccountList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/accounts.html" : {
+      "get" : {
+        "tags" : [ "Admin" ],
+        "summary" : "Browsable HTML table of all configured accounts",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "text/html" : { }
+            }
+          }
+        }
+      }
+    },
+    "/admin/accounts/reset" : {
+      "post" : {
+        "tags" : [ "Admin" ],
+        "summary" : "Reset all outcome overrides",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StatusResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/accounts/{identifier}" : {
+      "put" : {
+        "tags" : [ "Admin" ],
+        "summary" : "Add or override an account by document number or semantics identifier",
+        "description" : "The path accepts a full document number or a bare semantics identifier (PNO<CC>-<identity>), which is expanded to the canonical …-MOCK-Q document number. The response reports the resulting document number.",
+        "parameters" : [ {
+          "name" : "identifier",
+          "in" : "path",
+          "description" : "Document number or bare semantics identifier (PNO<CC>-<identity>)",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OverrideRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OverrideResult"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "Admin" ],
+        "summary" : "Remove an outcome override by document number or semantics identifier",
+        "parameters" : [ {
+          "name" : "identifier",
+          "in" : "path",
+          "description" : "Document number or bare semantics identifier (PNO<CC>-<identity>)",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RemovalResult"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RemovalResult"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get" : {
+        "tags" : [ "Admin" ],
+        "summary" : "Get the resolved outcome by document number or semantics identifier",
+        "parameters" : [ {
+          "name" : "identifier",
+          "in" : "path",
+          "description" : "Document number or bare semantics identifier (PNO<CC>-<identity>)",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AccountView"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/sessions/{sessionId}" : {
+      "get" : {
+        "tags" : [ "Admin" ],
+        "summary" : "Inspect a session",
+        "parameters" : [ {
+          "name" : "sessionId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SessionInspection"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health" : {
+      "get" : {
+        "tags" : [ "Health" ],
+        "summary" : "Liveness probe",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/mock/device-link" : {
+      "post" : {
+        "tags" : [ "Device-link (mock)" ],
+        "summary" : "Trigger a pending device-link session",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DeviceLinkMockRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TriggerResult"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/smart-id-rp/v3/authentication/device-link/anonymous" : {
+      "post" : {
+        "tags" : [ "Authentication" ],
+        "summary" : "Start anonymous device-link authentication",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AuthenticationRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeviceLinkSessionResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/smart-id-rp/v3/authentication/device-link/document/{documentNumber}" : {
+      "post" : {
+        "tags" : [ "Authentication" ],
+        "summary" : "Start device-link authentication by document number",
+        "parameters" : [ {
+          "name" : "documentNumber",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AuthenticationRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeviceLinkSessionResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/smart-id-rp/v3/authentication/device-link/etsi/{semanticsIdentifier}" : {
+      "post" : {
+        "tags" : [ "Authentication" ],
+        "summary" : "Start device-link authentication by semantics identifier",
+        "parameters" : [ {
+          "name" : "semanticsIdentifier",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AuthenticationRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeviceLinkSessionResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/smart-id-rp/v3/authentication/notification/document/{documentNumber}" : {
+      "post" : {
+        "tags" : [ "Authentication" ],
+        "summary" : "Start notification authentication by document number",
+        "parameters" : [ {
+          "name" : "documentNumber",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AuthenticationRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NotificationSessionResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/smart-id-rp/v3/authentication/notification/etsi/{semanticsIdentifier}" : {
+      "post" : {
+        "tags" : [ "Authentication" ],
+        "summary" : "Start notification authentication by semantics identifier",
+        "parameters" : [ {
+          "name" : "semanticsIdentifier",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AuthenticationRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NotificationSessionResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/smart-id-rp/v3/session/{sessionId}" : {
+      "get" : {
+        "tags" : [ "Session" ],
+        "summary" : "Get session status",
+        "parameters" : [ {
+          "name" : "sessionId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "timeoutMs",
+          "in" : "query",
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SessionStatusView"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/smart-id-rp/v3/signature/certificate-choice/device-link/anonymous" : {
+      "post" : {
+        "tags" : [ "Certificate choice" ],
+        "summary" : "Start anonymous device-link certificate choice",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CertificateRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeviceLinkSessionResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/smart-id-rp/v3/signature/certificate-choice/notification/etsi/{semanticsIdentifier}" : {
+      "post" : {
+        "tags" : [ "Certificate choice" ],
+        "summary" : "Start notification certificate choice by semantics identifier",
+        "parameters" : [ {
+          "name" : "semanticsIdentifier",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CertificateRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NotificationSessionResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/smart-id-rp/v3/signature/certificate/{documentNumber}" : {
+      "post" : {
+        "tags" : [ "Certificate" ],
+        "summary" : "Get certificate by document number",
+        "parameters" : [ {
+          "name" : "documentNumber",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CertificateRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CertificateResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/smart-id-rp/v3/signature/device-link/document/{documentNumber}" : {
+      "post" : {
+        "tags" : [ "Signature" ],
+        "summary" : "Start device-link signature by document number",
+        "parameters" : [ {
+          "name" : "documentNumber",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SignatureRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeviceLinkSessionResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/smart-id-rp/v3/signature/device-link/etsi/{semanticsIdentifier}" : {
+      "post" : {
+        "tags" : [ "Signature" ],
+        "summary" : "Start device-link signature by semantics identifier",
+        "parameters" : [ {
+          "name" : "semanticsIdentifier",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SignatureRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeviceLinkSessionResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/smart-id-rp/v3/signature/notification/document/{documentNumber}" : {
+      "post" : {
+        "tags" : [ "Signature" ],
+        "summary" : "Start notification signature by document number",
+        "parameters" : [ {
+          "name" : "documentNumber",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SignatureRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SignatureNotificationResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/smart-id-rp/v3/signature/notification/etsi/{semanticsIdentifier}" : {
+      "post" : {
+        "tags" : [ "Signature" ],
+        "summary" : "Start notification signature by semantics identifier",
+        "parameters" : [ {
+          "name" : "semanticsIdentifier",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SignatureRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SignatureNotificationResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/smart-id-rp/v3/signature/notification/linked/{documentNumber}" : {
+      "post" : {
+        "tags" : [ "Signature" ],
+        "summary" : "Start linked notification signature (chained off a certificate-choice session)",
+        "parameters" : [ {
+          "name" : "documentNumber",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SignatureRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LinkedSignatureNotificationResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components" : {
+    "schemas" : {
+      "Health" : {
+        "type" : "object",
+        "properties" : {
+          "status" : {
+            "type" : "string"
+          }
+        }
+      },
+      "AuthenticationRequest" : {
+        "type" : "object",
+        "properties" : {
+          "rpChallenge" : {
+            "type" : "string"
+          },
+          "relyingPartyUUID" : {
+            "type" : "string"
+          },
+          "relyingPartyName" : {
+            "type" : "string"
+          },
+          "certificateLevel" : {
+            "type" : "string"
+          },
+          "signatureProtocol" : {
+            "type" : "string"
+          },
+          "signatureProtocolParameters" : {
+            "$ref" : "#/components/schemas/AcspParameters"
+          },
+          "interactions" : {
+            "type" : "string"
+          },
+          "capabilities" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "nonce" : {
+            "type" : "string"
+          },
+          "initialCallbackUrl" : {
+            "type" : "string"
+          }
+        }
+      },
+      "AcspParameters" : {
+        "type" : "object",
+        "properties" : {
+          "rpChallenge" : {
+            "type" : "string"
+          },
+          "signatureAlgorithm" : {
+            "type" : "string"
+          },
+          "signatureAlgorithmParameters" : {
+            "$ref" : "#/components/schemas/HashParameters"
+          }
+        }
+      },
+      "HashParameters" : {
+        "type" : "object",
+        "properties" : {
+          "hashAlgorithm" : {
+            "type" : "string"
+          }
+        }
+      },
+      "CertificateRequest" : {
+        "type" : "object",
+        "properties" : {
+          "relyingPartyUUID" : {
+            "type" : "string"
+          },
+          "relyingPartyName" : {
+            "type" : "string"
+          },
+          "certificateLevel" : {
+            "type" : "string"
+          }
+        }
+      },
+      "CertificateResponse" : {
+        "type" : "object",
+        "properties" : {
+          "state" : {
+            "type" : "string"
+          },
+          "cert" : {
+            "$ref" : "#/components/schemas/SessionCertificate"
+          }
+        }
+      },
+      "DeviceLinkMockRequest" : {
+        "type" : "object",
+        "properties" : {
+          "documentNumber" : {
+            "type" : "string"
+          },
+          "deviceLink" : {
+            "type" : "string"
+          },
+          "flowType" : {
+            "type" : "string"
+          },
+          "browserCookie" : {
+            "type" : "string"
+          },
+          "initialCallbackUrl" : {
+            "type" : "string"
+          }
+        }
+      },
+      "DeviceLinkSessionResponse" : {
+        "type" : "object",
+        "properties" : {
+          "sessionID" : {
+            "type" : "string"
+          },
+          "sessionToken" : {
+            "type" : "string"
+          },
+          "sessionSecret" : {
+            "type" : "string"
+          },
+          "deviceLinkBase" : {
+            "type" : "string"
+          }
+        }
+      },
+      "SessionCertificate" : {
+        "type" : "object",
+        "properties" : {
+          "value" : {
+            "type" : "string"
+          },
+          "certificateLevel" : {
+            "type" : "string"
+          }
+        }
+      },
+      "SessionSignature" : {
+        "type" : "object",
+        "properties" : {
+          "value" : {
+            "type" : "string"
+          },
+          "serverRandom" : {
+            "type" : "string"
+          },
+          "userChallenge" : {
+            "type" : "string"
+          },
+          "flowType" : {
+            "type" : "string"
+          },
+          "signatureAlgorithm" : {
+            "type" : "string"
+          },
+          "signatureAlgorithmParameters" : {
+            "$ref" : "#/components/schemas/SignatureAlgorithmParameters"
+          }
+        }
+      },
+      "MaskGenAlgorithm" : {
+        "type" : "object",
+        "properties" : {
+          "algorithm" : {
+            "type" : "string"
+          },
+          "parameters" : {
+            "$ref" : "#/components/schemas/MaskGenAlgorithmParameters"
+          }
+        }
+      },
+      "MaskGenAlgorithmParameters" : {
+        "type" : "object",
+        "properties" : {
+          "hashAlgorithm" : {
+            "type" : "string"
+          }
+        }
+      },
+      "SignatureAlgorithmParameters" : {
+        "type" : "object",
+        "properties" : {
+          "hashAlgorithm" : {
+            "type" : "string"
+          },
+          "maskGenAlgorithm" : {
+            "$ref" : "#/components/schemas/MaskGenAlgorithm"
+          },
+          "saltLength" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "trailerField" : {
+            "type" : "string"
+          }
+        }
+      },
+      "SignatureRequest" : {
+        "type" : "object",
+        "properties" : {
+          "digest" : {
+            "type" : "string"
+          },
+          "relyingPartyUUID" : {
+            "type" : "string"
+          },
+          "relyingPartyName" : {
+            "type" : "string"
+          },
+          "certificateLevel" : {
+            "type" : "string"
+          },
+          "signatureProtocol" : {
+            "type" : "string"
+          },
+          "signatureProtocolParameters" : {
+            "$ref" : "#/components/schemas/RawDigestParameters"
+          },
+          "nonce" : {
+            "type" : "string"
+          },
+          "capabilities" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "interactions" : {
+            "type" : "string"
+          },
+          "initialCallbackUrl" : {
+            "type" : "string"
+          },
+          "linkedSessionID" : {
+            "type" : "string"
+          }
+        }
+      },
+      "RawDigestParameters" : {
+        "type" : "object",
+        "properties" : {
+          "digest" : {
+            "type" : "string"
+          },
+          "signatureAlgorithm" : {
+            "type" : "string"
+          },
+          "signatureAlgorithmParameters" : {
+            "$ref" : "#/components/schemas/SignatureHashParameters"
+          }
+        }
+      },
+      "SignatureHashParameters" : {
+        "type" : "object",
+        "properties" : {
+          "hashAlgorithm" : {
+            "type" : "string"
+          }
+        }
+      },
+      "VerificationCode" : {
+        "type" : "object",
+        "properties" : {
+          "type" : {
+            "type" : "string"
+          },
+          "value" : {
+            "type" : "string"
+          }
+        }
+      },
+      "AccountList" : {
+        "type" : "object",
+        "properties" : {
+          "accounts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AccountView"
+            }
+          }
+        }
+      },
+      "AccountView" : {
+        "type" : "object",
+        "properties" : {
+          "documentNumber" : {
+            "type" : "string"
+          },
+          "semanticsIdentifier" : {
+            "type" : "string"
+          },
+          "endResult" : {
+            "type" : "string"
+          },
+          "interaction" : {
+            "type" : "string"
+          },
+          "givenName" : {
+            "type" : "string"
+          },
+          "surname" : {
+            "type" : "string"
+          },
+          "overridden" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "overridden" ]
+      },
+      "OverrideRequest" : {
+        "type" : "object",
+        "properties" : {
+          "endResult" : {
+            "type" : "string"
+          },
+          "interaction" : {
+            "type" : "string"
+          },
+          "givenName" : {
+            "type" : "string"
+          },
+          "surname" : {
+            "type" : "string"
+          }
+        }
+      },
+      "OverrideResult" : {
+        "type" : "object",
+        "properties" : {
+          "documentNumber" : {
+            "type" : "string"
+          },
+          "endResult" : {
+            "type" : "string"
+          },
+          "interaction" : {
+            "type" : "string"
+          },
+          "givenName" : {
+            "type" : "string"
+          },
+          "surname" : {
+            "type" : "string"
+          }
+        }
+      },
+      "RemovalResult" : {
+        "type" : "object",
+        "properties" : {
+          "removed" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "removed" ]
+      },
+      "SessionInspection" : {
+        "type" : "object",
+        "properties" : {
+          "sessionId" : {
+            "type" : "string"
+          },
+          "state" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string"
+          },
+          "documentNumber" : {
+            "type" : "string"
+          },
+          "endResult" : {
+            "type" : "string"
+          },
+          "hasCert" : {
+            "type" : "boolean"
+          },
+          "hasSignature" : {
+            "type" : "boolean"
+          },
+          "signatureProtocol" : {
+            "type" : "string"
+          },
+          "deviceLink" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "hasCert", "hasSignature", "deviceLink" ]
+      },
+      "StatusResult" : {
+        "type" : "object",
+        "properties" : {
+          "status" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ApiError" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "message" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "code" ]
+      },
+      "TriggerResult" : {
+        "type" : "object",
+        "properties" : {
+          "status" : {
+            "type" : "string"
+          },
+          "sessionID" : {
+            "type" : "string"
+          },
+          "value" : {
+            "type" : "string"
+          },
+          "sessionSecret" : {
+            "type" : "string"
+          },
+          "sessionSecretDigest" : {
+            "type" : "string"
+          },
+          "userChallengeVerifier" : {
+            "type" : "string"
+          }
+        }
+      },
+      "NotificationSessionResponse" : {
+        "type" : "object",
+        "properties" : {
+          "sessionID" : {
+            "type" : "string"
+          }
+        }
+      },
+      "LinkedSignatureNotificationResponse" : {
+        "type" : "object",
+        "properties" : {
+          "sessionID" : {
+            "type" : "string"
+          }
+        }
+      },
+      "SignatureNotificationResponse" : {
+        "type" : "object",
+        "properties" : {
+          "sessionID" : {
+            "type" : "string"
+          },
+          "vc" : {
+            "$ref" : "#/components/schemas/VerificationCode"
+          }
+        }
+      },
+      "SessionStatusView" : {
+        "type" : "object",
+        "properties" : {
+          "state" : {
+            "type" : "string"
+          },
+          "result" : {
+            "$ref" : "#/components/schemas/Result"
+          },
+          "signatureProtocol" : {
+            "type" : "string"
+          },
+          "signature" : {
+            "$ref" : "#/components/schemas/SessionSignature"
+          },
+          "cert" : {
+            "$ref" : "#/components/schemas/SessionCertificate"
+          },
+          "interactionTypeUsed" : {
+            "type" : "string"
+          }
+        }
+      },
+      "Details" : {
+        "type" : "object",
+        "properties" : {
+          "interaction" : {
+            "type" : "string"
+          }
+        }
+      },
+      "Result" : {
+        "type" : "object",
+        "properties" : {
+          "endResult" : {
+            "type" : "string"
+          },
+          "documentNumber" : {
+            "type" : "string"
+          },
+          "details" : {
+            "$ref" : "#/components/schemas/Details"
+          }
+        }
+      }
+    }
+  }
+}

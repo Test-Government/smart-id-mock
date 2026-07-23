@@ -1,0 +1,9 @@
+# Keep the image build hermetic: copy only source into the build stage and let Gradle
+# compile fresh inside the container. Excluding host build outputs avoids shipping a stale
+# (cached) build and keeps the build context small.
+.git
+.gradle
+build
+.idea
+docs/
+*.md
