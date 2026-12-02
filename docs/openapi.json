@@ -275,6 +275,71 @@
               }
             }
           },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/mock/device-link/callback-url/{sessionToken}" : {
+      "get" : {
+        "tags" : [ "Device-link (mock)" ],
+        "summary" : "Get the callback URL withheld by disableCallbackGetRequest",
+        "description" : "Long poll. Available only when the trigger set disableCallbackGetRequest, the flow was same-device (Web2App/App2App) and the result was OK; the RP should call the URL itself.",
+        "parameters" : [ {
+          "name" : "sessionToken",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "timeoutMs",
+          "in" : "query",
+          "description" : "Long poll timeout, 0-30000 ms. If missing the request is answered immediately.",
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PendingCallback"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
           "404" : {
             "description" : "Not Found",
             "content" : {
@@ -1234,14 +1299,14 @@
           "deviceLink" : {
             "type" : "string"
           },
-          "flowType" : {
-            "type" : "string"
-          },
           "browserCookie" : {
             "type" : "string"
           },
-          "initialCallbackUrl" : {
+          "replacementInitialCallbackUrl" : {
             "type" : "string"
+          },
+          "disableCallbackGetRequest" : {
+            "type" : "boolean"
           }
         }
       },
@@ -1565,6 +1630,9 @@
           },
           "userChallengeVerifier" : {
             "type" : "string"
+          },
+          "callbackUrl" : {
+            "type" : "string"
           }
         }
       },
@@ -1592,6 +1660,17 @@
           },
           "vc" : {
             "$ref" : "#/components/schemas/VerificationCode"
+          }
+        }
+      },
+      "PendingCallback" : {
+        "type" : "object",
+        "properties" : {
+          "callbackUrl" : {
+            "type" : "string"
+          },
+          "browserCookie" : {
+            "type" : "string"
           }
         }
       },

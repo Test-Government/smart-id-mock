@@ -30,8 +30,27 @@ served live at `/openapi.json` with **Swagger UI at `/docs`** (e.g. <http://loca
 committed copy at [`docs/openapi.json`](docs/openapi.json) is regenerated on every build — don't edit it
 by hand.
 
-The RP API is under `/smart-id-rp/v3`; the device-link trigger (`POST /mock/device-link`) and the
-test-only admin endpoints (`/admin/…`) are included in the same spec. For a quick human view of the
+The RP API is under `/smart-id-rp/v3`; the device-link trigger (`POST /mock/device-link`), its
+callback-url long poll (`GET /mock/device-link/callback-url/{sessionToken}`) and the test-only admin
+endpoints (`/admin/…`) are included in the same spec.
+
+The `/mock/device-link` pair follows SK's DEMO
+[automated testing interface](https://sk-eid.github.io/smart-id-documentation/rp-api/device_link_test_endpoint.html):
+the trigger body is `{documentNumber, deviceLink, browserCookie?, replacementInitialCallbackUrl?,
+disableCallbackGetRequest?}`, and the flow type comes from the link's `deviceLinkType` (`QR` / `Web2App` /
+`App2App`). As on DEMO, `documentNumber` is always mandatory and `browserCookie` is mandatory for
+Web2App/App2App; a session started for a specific identity keeps it, so the body's `documentNumber` only
+decides the outcome of an anonymous session. The link must have the documented structure
+(`deviceLinkType`, `elapsedSeconds` for QR only, `sessionToken`, `sessionType` matching the session,
+`version`, `lang`, `authCode`) or the trigger answers 400; the `authCode` value itself isn't verified.
+The body field `initialCallbackUrl`, accepted by earlier versions of the mock, is rejected with a 400
+that points to `replacementInitialCallbackUrl`. A session can be triggered again, which replaces its
+earlier result. For a successful same-device flow the mock GETs the RP callback itself. If
+`disableCallbackGetRequest` is `true`, it doesn't; instead it serves `{callbackUrl, browserCookie}` from the
+callback-url endpoint (`timeoutMs` 0–30000, default immediate; 404 when there's nothing to return).
+`replacementInitialCallbackUrl` replaces the session's `initialCallbackUrl` as the callback target only, so
+the signed ACSP payload keeps the original. As an extension to SK, the trigger response echoes `sessionID`,
+`sessionSecret`, `sessionSecretDigest`, `userChallengeVerifier` and the final `callbackUrl`. For a quick human view of the
 configured test accounts there's a filterable/sortable HTML table at `/admin/accounts.html`.
 
 ## Configuration

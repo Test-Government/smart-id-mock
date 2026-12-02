@@ -64,8 +64,9 @@ changing its base URL.
 
 **Open questions.**
 - RP credentials: pass through the client's, or inject DEMO's? (the client must use DEMO-valid creds).
-- In proxy mode the `/mock/device-link` trigger is meaningless (no equivalent on real DEMO) — device-link
-  completion falls back to the real app.
+- In proxy mode the mock's `/mock/device-link` endpoints (trigger + callback-url) would target the mock's
+  own sessions, not DEMO's. Device-link completion would either be forwarded to DEMO's
+  `https://sid.demo.sk.ee/mock/device-link` or fall back to the real app.
 - Middle ground worth considering: **selective proxy** — serve known accounts from the mock and forward
   only unknown ones to DEMO (instead of returning 404).
 - TLS to DEMO, timeouts, error mapping.

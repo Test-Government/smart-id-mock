@@ -9,7 +9,8 @@ v3 (`3.2`, Maven Central), wired in as a test dependency.
   `SignatureValueValidatorImpl` + `RsaSsaPssSignatureFactory` (and rejects tampering).
 - **`AcspFlowValidationSpec` / `DeviceLinkFlowSpec`** — independently verify the signature by
   reconstructing the payload (notification + QR).
-- Outcomes, both flow families, the `/mock/device-link` trigger, same-device callback digests,
+- Outcomes, both flow families, the `/mock/device-link` trigger and its callback-url endpoint
+  (`disableCallbackGetRequest`, `replacementInitialCallbackUrl`), same-device callback digests,
   admin overrides, 400/403, and the PKI client's PKCS#12 handling (`EidTestPkiCertificateProviderSpec`).
 
 Tests use a local `CertificateProvider`, so they cover everything except certificate

@@ -28,6 +28,7 @@ import org.slf4j.LoggerFactory;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 /**
  * Creates sessions from a resolved outcome (cert/signature for OK via {@link CertificateProvider} and
@@ -44,6 +45,8 @@ public final class SessionService {
     private static final long MAX_TIMEOUT_MS = 120_000;
     /** Used when the client omits {@code timeoutMs}: real Smart-ID picks a value halfway between the bounds. */
     private static final long DEFAULT_TIMEOUT_MS = (MIN_TIMEOUT_MS + MAX_TIMEOUT_MS) / 2;
+    /** Upper bound of the callback-url long poll, per SK's automated testing interface spec. */
+    private static final long MAX_CALLBACK_TIMEOUT_MS = 30_000;
 
     private static final String FLOW_TYPE_NOTIFICATION = "Notification";
     private static final String DEFAULT_INTERACTION_TYPE = "displayTextAndPIN";
@@ -148,17 +151,26 @@ public final class SessionService {
 
     /**
      * Finalizes a pending device-link session from the trigger: computes the certificate/signature
-     * for OK, fires the same-device callback, and marks the session complete. Returns the
-     * {@link DeviceLinkCompletion} the mock trigger endpoint echoes back to a test harness.
+     * for OK and marks the session complete. For a same-device OK result it then either fires the
+     * callback or, when {@code disableCallbackGet} is set, stores it for
+     * {@code GET /mock/device-link/callback-url/{sessionToken}}. Returns the {@link DeviceLinkCompletion}
+     * the mock trigger endpoint echoes back to a test harness.
+     *
+     * @param replacementCallbackUrl if non-blank, overrides the session's {@code initialCallbackUrl} when
+     *                               building the final callback (the signed ACSP payload keeps the original)
      */
     public DeviceLinkCompletion completeDeviceLink(Session session, OutcomeEngine.Resolution resolution,
-                                   String flowType, String callbackUrlFromBody, String browserCookie) {
+                                   String flowType, String replacementCallbackUrl, String browserCookie,
+                                   boolean disableCallbackGet) {
         DeviceLinkContext context = session.deviceLink();
-        session.documentNumber(resolution.documentNumber());
-        session.interaction(resolution.interaction());
+        // The outcome is prepared on a scratch session and swapped in at the end, so a trigger that fails
+        // part-way (e.g. the PKI is unreachable) leaves the session exactly as it was.
+        Session result = new Session(session.sessionId(), resolution.documentNumber(), session.type(),
+                resolution.interaction(), null, null);
 
         boolean sameDevice = DeviceLink.isSameDevice(flowType);
-        String effectiveCallbackUrl = context.initialCallbackUrl() != null ? context.initialCallbackUrl() : callbackUrlFromBody;
+        String effectiveCallbackUrl = replacementCallbackUrl != null && !replacementCallbackUrl.isBlank()
+                ? replacementCallbackUrl : context.initialCallbackUrl();
         // userChallenge is populated for every device-link flow (SK returns it non-empty and the client
         // rejects an empty one); the verifier behind it is only delivered to the RP callback — and thus
         // cross-validated by the RP — for same-device flows.
@@ -170,27 +182,38 @@ public final class SessionService {
             switch (session.type()) {
                 case AUTHENTICATION -> {
                     CertAndKey certAndKey = certificates.forIdentity(DocumentNumber.parse(resolution.documentNumber()), LeafType.AUTH, personName(resolution));
-                    applyAcspSignature(session, certAndKey, context.relyingPartyName(), context.rpChallenge(),
+                    applyAcspSignature(result, certAndKey, context.relyingPartyName(), context.rpChallenge(),
                             context.interactions(), userChallenge, callbackForPayload, flowType);
                 }
                 case SIGNATURE -> {
                     CertAndKey certAndKey = certificates.forIdentity(DocumentNumber.parse(resolution.documentNumber()), LeafType.SIGN, personName(resolution));
-                    applyRawDigestSignature(session, certAndKey, context.digest(), flowType);
+                    applyRawDigestSignature(result, certAndKey, context.digest(), flowType);
                 }
                 case CERTIFICATE_CHOICE -> {
                     CertAndKey certAndKey = certificates.forIdentity(DocumentNumber.parse(resolution.documentNumber()), LeafType.SIGN, personName(resolution));
-                    session.cert(certificate(certAndKey));
+                    result.cert(certificate(certAndKey));
                 }
             }
         }
 
-        session.finalizeNow(resolution.endResult().name());
+        String sessionSecretDigest = DeviceLink.sessionSecretDigest(context.sessionSecret());
+        // Like SK's automated testing interface, the callback is only produced for a successful same-device flow.
+        String finalCallbackUrl = sameDevice && resolution.endResult() == EndResult.OK
+                && effectiveCallbackUrl != null && !effectiveCallbackUrl.isBlank()
+                ? DeviceLink.callbackUrl(effectiveCallbackUrl, userChallengeVerifier, sessionSecretDigest)
+                : null;
+
+        // A re-trigger replaces the earlier outcome wholesale: its certificate, signature and withheld
+        // callback belong to a different verifier, and possibly a different result.
+        PendingCallback pendingCallback = finalCallbackUrl != null && disableCallbackGet
+                ? new PendingCallback(finalCallbackUrl, browserCookie) : null;
+        session.completeNow(result, resolution.endResult().name(), pendingCallback);
         log.info("Device-link {} session {} for {} triggered ({}) -> {}",
                 session.type(), session.sessionId(), resolution.documentNumber(), flowType, resolution.endResult());
 
-        String sessionSecretDigest = DeviceLink.sessionSecretDigest(context.sessionSecret());
-        if (sameDevice) {
-            callbackClient.fire(effectiveCallbackUrl, userChallengeVerifier, sessionSecretDigest, browserCookie);
+        // Only after completing, so whoever receives the callback sees a COMPLETE session.
+        if (finalCallbackUrl != null && !disableCallbackGet) {
+            callbackClient.fire(finalCallbackUrl, browserCookie);
         }
 
         return new DeviceLinkCompletion(
@@ -198,18 +221,53 @@ public final class SessionService {
                 DeviceLink.extractQueryParam(effectiveCallbackUrl, "value"),
                 context.sessionSecret(),
                 sessionSecretDigest,
-                userChallengeVerifier);
+                userChallengeVerifier,
+                finalCallbackUrl);
+    }
+
+    /**
+     * Waits up to {@code timeoutMs} for the withheld callback of the device-link session with the given
+     * {@code sessionToken} (see {@link #completeDeviceLink}); empty if none appears in time.
+     */
+    public Optional<PendingCallback> awaitCallback(String sessionToken, long timeoutMs) {
+        return Optional.ofNullable(await(timeoutMs, () -> store.findByDeviceLinkToken(sessionToken)
+                .map(Session::pendingCallback)
+                .orElse(null)));
+    }
+
+    /**
+     * Resolves the callback-url long-poll {@code timeoutMs}, matching SK's automated testing interface:
+     * missing/blank means answer immediately; a non-numeric value or one outside
+     * [0, {@value #MAX_CALLBACK_TIMEOUT_MS}] ms is rejected (→ HTTP 400).
+     */
+    public static long callbackTimeout(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return 0;
+        }
+        try {
+            long timeout = Long.parseLong(raw.trim());
+            if (timeout >= 0 && timeout <= MAX_CALLBACK_TIMEOUT_MS) {
+                return timeout;
+            }
+        } catch (NumberFormatException ignored) {
+            // fall through to the rejection below
+        }
+        throw new IllegalArgumentException("Invalid parameter 'timeoutMs': must be an integer between 0 and "
+                + MAX_CALLBACK_TIMEOUT_MS);
     }
 
     /**
      * The pieces a test harness needs after triggering a device-link session, mirroring the SK 3.1.7
      * same-device callback contract: the {@code sessionID} for the follow-up {@code GET /session/{sessionID}}
-     * poll, the {@code value} query parameter carried in the RP's callback URL, the session secret captured
+     * poll, the {@code value} query parameter of the URL the callback is sent to (the
+     * {@code replacementInitialCallbackUrl} when given, else the RP's {@code initialCallbackUrl}), the session secret captured
      * at init, its {@code base64url(SHA-256(...))} digest (the same value delivered to the same-device
-     * callback), and the generated {@code userChallengeVerifier} (otherwise only delivered to that callback).
+     * callback), the generated {@code userChallengeVerifier} (otherwise only delivered to that callback), and
+     * the final {@code callbackUrl} ({@code null} unless the flow was same-device with an OK result).
      */
     public record DeviceLinkCompletion(String sessionID, String value, String sessionSecret,
-                                       String sessionSecretDigest, String userChallengeVerifier) {
+                                       String sessionSecretDigest, String userChallengeVerifier,
+                                       String callbackUrl) {
     }
 
     // ---------------------------------------------------------------- Shared helpers
@@ -298,26 +356,40 @@ public final class SessionService {
      * @return the status view, or {@code null} if no such session exists (caller returns 404)
      */
     public SessionStatusView awaitStatus(String sessionId, long timeoutMs) {
+        if (store.find(sessionId).isEmpty()) {
+            return null;
+        }
+        SessionStatusView complete = await(timeoutMs, () -> store.find(sessionId)
+                .map(session -> session.completeView(Instant.now()))
+                .orElse(null));
+        if (complete != null) {
+            return complete;
+        }
+        return store.find(sessionId).isPresent() ? SessionStatusView.running() : null;
+    }
+
+    /**
+     * Polls {@code probe} every {@value #POLL_INTERVAL_MS} ms until it yields a non-null value or
+     * {@code timeoutMs} elapses (probed at least once); returns that value, or {@code null} on timeout.
+     */
+    private static <T> T await(long timeoutMs, Supplier<T> probe) {
         long deadlineNanos = System.nanoTime() + timeoutMs * 1_000_000L;
         try {
             while (true) {
-                Session session = store.find(sessionId).orElse(null);
-                if (session == null) {
-                    return null;
-                }
-                if (session.isComplete(Instant.now())) {
-                    return SessionStatusView.complete(session);
+                T value = probe.get();
+                if (value != null) {
+                    return value;
                 }
                 long remainingMs = (deadlineNanos - System.nanoTime()) / 1_000_000L;
                 if (remainingMs <= 0) {
-                    return SessionStatusView.running();
+                    return null;
                 }
                 //noinspection BusyWait -- deliberate 200ms poll of the in-memory store; mock long-poll, not a spin-wait
                 Thread.sleep(Math.min(POLL_INTERVAL_MS, remainingMs));
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            return SessionStatusView.running();
+            return null;
         }
     }
 

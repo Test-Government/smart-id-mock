@@ -9,16 +9,14 @@ import javax.net.ssl.TrustManager;
 import javax.net.ssl.X509ExtendedTrustManager;
 import java.net.Socket;
 import java.net.URI;
-import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.nio.charset.StandardCharsets;
 import java.security.cert.X509Certificate;
 
 /**
- * Fires the same-device callback GET to the relying party's callback URL, carrying the
- * {@code userChallengeVerifier} and {@code sessionSecretDigest} (and optional browser cookie),
+ * Fires the same-device callback GET to the relying party's final callback URL (carrying the
+ * {@code userChallengeVerifier} and {@code sessionSecretDigest}, plus the optional browser cookie),
  * simulating the automatic redirect that happens after the user completes the flow in the app.
  * Best-effort and asynchronous — a failing RP callback must not fail the trigger.
  */
@@ -61,28 +59,28 @@ public final class CallbackClient {
         @Override public X509Certificate[] getAcceptedIssuers() { return new X509Certificate[0]; }
     };
 
-    public void fire(String callbackUrl, String userChallengeVerifier, String sessionSecretDigest, String browserCookie) {
+    /** Fires a GET to the final callback URL (already carrying the verifier/digest, see {@link DeviceLink#callbackUrl}). */
+    public void fire(String callbackUrl, String browserCookie) {
         if (callbackUrl == null || callbackUrl.isBlank()) {
             return;
         }
-        String separator = callbackUrl.contains("?") ? "&" : "?";
-        String url = callbackUrl + separator
-                + "userChallengeVerifier=" + encode(userChallengeVerifier)
-                + "&sessionSecretDigest=" + encode(sessionSecretDigest);
-
-        HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(url)).GET();
-        if (browserCookie != null && !browserCookie.isBlank()) {
-            builder.header("Cookie", browserCookie);
+        HttpRequest request;
+        try {
+            HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(callbackUrl)).GET();
+            if (browserCookie != null && !browserCookie.isBlank()) {
+                builder.header("Cookie", browserCookie);
+            }
+            request = builder.build();
+        } catch (IllegalArgumentException e) {
+            // An unusable URL or cookie (e.g. the initialCallbackUrl the RP gave at init) is a failed callback too.
+            log.warn("Same-device callback to {} could not be built: {}", callbackUrl, e.toString());
+            return;
         }
 
-        http.sendAsync(builder.build(), HttpResponse.BodyHandlers.discarding())
+        http.sendAsync(request, HttpResponse.BodyHandlers.discarding())
                 .exceptionally(ex -> {
                     log.warn("Same-device callback to {} failed: {}", callbackUrl, ex.toString());
                     return null;
                 });
-    }
-
-    private static String encode(String value) {
-        return value == null ? "" : URLEncoder.encode(value, StandardCharsets.UTF_8);
     }
 }

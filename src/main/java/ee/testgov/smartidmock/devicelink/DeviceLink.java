@@ -2,11 +2,13 @@ package ee.testgov.smartidmock.devicelink;
 
 import java.net.URI;
 import java.net.URLDecoder;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.util.Base64;
+import java.util.Set;
 
 /**
  * Device-link helpers: token/secret generation in the RP client's expected formats, plus the SHA-256
@@ -19,6 +21,12 @@ public final class DeviceLink {
     public static final String FLOW_QR = "QR";
     public static final String FLOW_WEB2APP = "Web2App";
     public static final String FLOW_APP2APP = "App2App";
+
+    /** The {@code sessionType} values a device link can carry. */
+    public static final String SESSION_TYPE_AUTH = "auth";
+    public static final String SESSION_TYPE_SIGN = "sign";
+    public static final String SESSION_TYPE_CERT = "cert";
+    private static final Set<String> SESSION_TYPES = Set.of(SESSION_TYPE_AUTH, SESSION_TYPE_SIGN, SESSION_TYPE_CERT);
 
     private static final String ALPHANUMERIC = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
     private static final SecureRandom RANDOM = new SecureRandom();
@@ -63,9 +71,87 @@ public final class DeviceLink {
         return FLOW_WEB2APP.equals(flowType) || FLOW_APP2APP.equals(flowType);
     }
 
-    /** Extracts the {@code sessionToken} query parameter from a device link URL, or {@code null}. */
-    public static String extractSessionToken(String deviceLink) {
-        return extractQueryParam(deviceLink, "sessionToken");
+    /** The parts of a submitted device link the mock acts on. */
+    public record Parsed(String flowType, String sessionToken, String sessionType) {
+    }
+
+    /**
+     * Checks a submitted device link has the structure SK documents —
+     * {@code deviceLinkType, [elapsedSeconds,] sessionToken, sessionType, version, lang, authCode}, with
+     * {@code elapsedSeconds} present only in the QR flow — and returns the parts the mock uses. Parameter
+     * order and the {@code authCode} value are not checked.
+     *
+     * @throws IllegalArgumentException naming the first offending query parameter (→ HTTP 400)
+     */
+    public static Parsed parse(String deviceLink) {
+        if (deviceLink == null || deviceLink.isBlank()) {
+            throw new IllegalArgumentException("Invalid parameter 'deviceLink': must not be empty");
+        }
+        if (!isAbsoluteUrl(deviceLink)) {
+            throw new IllegalArgumentException("Invalid parameter 'deviceLink': not a valid URL");
+        }
+
+        String flowType = extractQueryParam(deviceLink, "deviceLinkType");
+        if (!FLOW_QR.equals(flowType) && !isSameDevice(flowType)) {
+            throw invalidLink("'deviceLinkType' must be one of QR, Web2App, App2App");
+        }
+
+        String elapsedSeconds = extractQueryParam(deviceLink, "elapsedSeconds");
+        if (FLOW_QR.equals(flowType)) {
+            if (elapsedSeconds == null || elapsedSeconds.isBlank()) {
+                throw invalidLink("'elapsedSeconds' is mandatory for the QR flow");
+            }
+            if (!elapsedSeconds.matches("\\d+")) {
+                throw invalidLink("'elapsedSeconds' must be a non-negative integer");
+            }
+        } else if (elapsedSeconds != null) {
+            throw invalidLink("'elapsedSeconds' is not allowed for the " + flowType + " flow");
+        }
+
+        String sessionToken = requireLinkParam(deviceLink, "sessionToken");
+        String sessionType = requireLinkParam(deviceLink, "sessionType");
+        if (!SESSION_TYPES.contains(sessionType)) {
+            throw invalidLink("'sessionType' must be one of auth, sign, cert");
+        }
+        requireLinkParam(deviceLink, "version");
+        requireLinkParam(deviceLink, "lang");
+        requireLinkParam(deviceLink, "authCode");
+        return new Parsed(flowType, sessionToken, sessionType);
+    }
+
+    private static boolean isAbsoluteUrl(String value) {
+        try {
+            return URI.create(value).isAbsolute();
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
+
+    private static String requireLinkParam(String deviceLink, String name) {
+        String value = extractQueryParam(deviceLink, name);
+        if (value == null || value.isBlank()) {
+            throw invalidLink("'" + name + "' is mandatory");
+        }
+        return value;
+    }
+
+    private static IllegalArgumentException invalidLink(String problem) {
+        return new IllegalArgumentException("Invalid parameter 'deviceLink': device link query parameter " + problem);
+    }
+
+    /**
+     * The final same-device callback URL: the RP's callback URL with {@code userChallengeVerifier} and
+     * {@code sessionSecretDigest} appended as query parameters.
+     */
+    public static String callbackUrl(String baseCallbackUrl, String userChallengeVerifier, String sessionSecretDigest) {
+        String separator = baseCallbackUrl.contains("?") ? "&" : "?";
+        return baseCallbackUrl + separator
+                + "userChallengeVerifier=" + encode(userChallengeVerifier)
+                + "&sessionSecretDigest=" + encode(sessionSecretDigest);
+    }
+
+    private static String encode(String value) {
+        return value == null ? "" : URLEncoder.encode(value, StandardCharsets.UTF_8);
     }
 
     /**
