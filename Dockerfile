@@ -9,7 +9,8 @@ COPY gradle ./gradle
 COPY settings.gradle.kts build.gradle.kts ./
 RUN chmod +x gradlew && ./gradlew --no-daemon dependencies >/dev/null 2>&1 || true
 COPY . .
-RUN ./gradlew --no-daemon installDist
+# COPY brings gradlew back in with whatever mode git recorded, so set the bit again.
+RUN chmod +x gradlew && ./gradlew --no-daemon installDist
 
 # --- runtime stage ---
 FROM eclipse-temurin:25.0.3_9-jre-alpine AS runtime
