@@ -68,6 +68,13 @@ configured test accounts there's a filterable/sortable HTML table at `/admin/acc
 
 Set `DEVICE_LINK_BASE` to the mock's externally reachable URL when deploying behind another host/port/proxy.
 
+`COMPLETION_DELAY_MS` simulates the user's response time. A notification session completes that long after
+it is started. A device-link session completes that long after `POST /mock/device-link` (which still answers
+immediately): until then it stays `RUNNING`, so `GET /session/{sessionID}` long-polls as it would against a
+real user. The same-device callback — fired by the mock or served from the callback-url endpoint — is held
+back until the session completes. Re-triggering a session restarts the delay and drops the earlier trigger's
+unfired callback.
+
 Set `CALLBACK_TLS_INSECURE=true` when the RP's same-device (Web2App/App2App) callback endpoint serves a
 self-signed or privately-issued cert (e.g. a local dev proxy) — the mock will skip certificate and hostname
 verification when firing that callback. Test use only; leave it `false` in any shared environment.

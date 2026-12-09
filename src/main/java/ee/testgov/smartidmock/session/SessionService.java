@@ -25,9 +25,13 @@ import ee.testgov.smartidmock.signature.VerificationCodes;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 
 /**
@@ -151,9 +155,11 @@ public final class SessionService {
 
     /**
      * Finalizes a pending device-link session from the trigger: computes the certificate/signature
-     * for OK and marks the session complete. For a same-device OK result it then either fires the
+     * for OK and marks the session complete — after {@code COMPLETION_DELAY_MS}, during which
+     * it stays {@code RUNNING}. For a same-device OK result it then either fires the
      * callback or, when {@code disableCallbackGet} is set, stores it for
-     * {@code GET /mock/device-link/callback-url/{sessionToken}}. Returns the {@link DeviceLinkCompletion}
+     * {@code GET /mock/device-link/callback-url/{sessionToken}}; both happen at completion, not before.
+     * Doesn't wait for the delay itself. Returns the {@link DeviceLinkCompletion}
      * the mock trigger endpoint echoes back to a test harness.
      *
      * @param replacementCallbackUrl if non-blank, overrides the session's {@code initialCallbackUrl} when
@@ -207,12 +213,24 @@ public final class SessionService {
         // callback belong to a different verifier, and possibly a different result.
         PendingCallback pendingCallback = finalCallbackUrl != null && disableCallbackGet
                 ? new PendingCallback(finalCallbackUrl, browserCookie) : null;
-        session.completeNow(result, resolution.endResult().name(), pendingCallback);
-        log.info("Device-link {} session {} for {} triggered ({}) -> {}",
-                session.type(), session.sessionId(), resolution.documentNumber(), flowType, resolution.endResult());
+        Duration delay = config.completionDelay();
+        boolean fireCallback = finalCallbackUrl != null && !disableCallbackGet;
+        // Fired when the session completes, so whoever receives the callback sees a COMPLETE session.
+        // The session schedules it while completing, so concurrent triggers can't leave behind a
+        // scheduled callback that belongs to a replaced outcome.
+        Supplier<Future<?>> delayedCallback = fireCallback && delay.isPositive()
+                ? () -> CompletableFuture.runAsync(
+                        () -> callbackClient.fire(finalCallbackUrl, browserCookie),
+                        CompletableFuture.delayedExecutor(delay.toMillis(), TimeUnit.MILLISECONDS))
+                : null;
+        session.complete(result, resolution.endResult().name(), pendingCallback, Instant.now().plus(delay),
+                delayedCallback);
+        log.info("Device-link {} session {} for {} triggered ({}) -> {} in {} ms",
+                session.type(), session.sessionId(), resolution.documentNumber(), flowType,
+                resolution.endResult(), delay.toMillis());
 
         // Only after completing, so whoever receives the callback sees a COMPLETE session.
-        if (finalCallbackUrl != null && !disableCallbackGet) {
+        if (fireCallback && !delay.isPositive()) {
             callbackClient.fire(finalCallbackUrl, browserCookie);
         }
 
@@ -231,7 +249,7 @@ public final class SessionService {
      */
     public Optional<PendingCallback> awaitCallback(String sessionToken, long timeoutMs) {
         return Optional.ofNullable(await(timeoutMs, () -> store.findByDeviceLinkToken(sessionToken)
-                .map(Session::pendingCallback)
+                .map(session -> session.pendingCallback(Instant.now()))
                 .orElse(null)));
     }
 
