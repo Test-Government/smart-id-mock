@@ -12,6 +12,7 @@ import java.security.cert.CertificateFactory
 import java.security.cert.X509Certificate
 import java.security.spec.MGF1ParameterSpec
 import java.security.spec.PSSParameterSpec
+import java.time.Duration
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -437,6 +438,65 @@ class DeviceLinkFlowSpec extends MockSpec {
         then:
         response.statusCode() == 200
         http().get("${V3}/session/${init.getString('sessionID')}?timeoutMs=5000").jsonPath().getString("result.endResult") == "OK"
+    }
+
+    def "a completion delay keeps a triggered session RUNNING and holds the callback back"() {
+        given:
+        restartWithDelay(2000)
+        def stub = new CallbackStub()
+        def init = initWithCallback(DOC, stub.url("/callback"))
+        def statusUrl = "${V3}/session/${init.getString('sessionID')}"
+
+        when:
+        def trigger = sendTrigger(link('Web2App', init.getString("sessionToken")))
+
+        then: "the trigger answers at once, but nothing has completed yet"
+        trigger.statusCode() == 200
+        http().get("${statusUrl}?timeoutMs=1000").jsonPath().getString("state") == "RUNNING"
+        stub.latch.count == 1
+
+        and: "the session completes after the delay, and only then is the callback fired"
+        http().get("${statusUrl}?timeoutMs=5000").jsonPath().getString("state") == "COMPLETE"
+        stub.awaitCall(5000)
+        stub.verifier.get() == trigger.jsonPath().getString("userChallengeVerifier")
+
+        cleanup:
+        stub?.stop()
+    }
+
+    def "a completion delay also holds back the withheld callback URL"() {
+        given:
+        restartWithDelay(1000)
+        def token = initWithCallback(DOC, "https://rp.example.com/callback").getString("sessionToken")
+
+        when:
+        sendTrigger(link('Web2App', token), [disableCallbackGetRequest: true])
+
+        then:
+        http().get("/mock/device-link/callback-url/${token}").statusCode() == 404
+        http().get("/mock/device-link/callback-url/${token}?timeoutMs=5000").statusCode() == 200
+    }
+
+    def "re-triggering during the completion delay cancels the earlier trigger's callback"() {
+        given:
+        restartWithDelay(700)
+        def stub = new CallbackStub()
+        def token = initWithCallback(DOC, stub.url("/callback")).getString("sessionToken")
+        sendTrigger(link('Web2App', token))
+
+        when: "a second trigger, which withholds its callback, arrives before the first one's fired"
+        sendTrigger(link('Web2App', token), [disableCallbackGetRequest: true])
+
+        then:
+        !stub.awaitCall(1500)
+
+        cleanup:
+        stub?.stop()
+    }
+
+    private void restartWithDelay(long millis) {
+        app.stop()
+        startMock(certs: new TestCertificateProvider(), delay: Duration.ofMillis(millis))
     }
 
     /** Posts a trigger with the mandatory fields filled in; {@code extra} overrides or adds to them. */
