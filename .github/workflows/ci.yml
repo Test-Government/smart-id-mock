@@ -15,6 +15,12 @@ permissions:
   contents: read
 
 jobs:
+  # The organisation's shared job: `devbox run ci` (devbox.json, scripts/ci.sh), which needs no
+  # Docker. The chart, the scripts, the Dockerfile and this workflow are checked there; the mock
+  # is built and tested below.
+  gate:
+    uses: Test-Government/.github/.github/workflows/ci.yml@main
+
   test:
     runs-on: ubuntu-latest
     steps:
@@ -33,12 +39,14 @@ jobs:
   # Builds and pushes the smart-id-mock image to GHCR. Gated on tests passing,
   # and never runs for PRs — only main pushes and v* tags reach this job.
   publish:
-    needs: test
+    needs: [gate, test]
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write            # lets GITHUB_TOKEN push to GHCR
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-qemu-action@v3        # only needed for the arm64 build
@@ -56,7 +64,8 @@ jobs:
             type=semver,pattern={{version}}
             type=sha
             type=raw,value=latest,enable={{is_default_branch}}
-      - uses: docker/build-push-action@v6
+      - id: build
+        uses: docker/build-push-action@v6
         with:
           context: .
           platforms: linux/amd64,linux/arm64
@@ -65,3 +74,32 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  # The chart of that image, to oci://ghcr.io/test-government/charts/smart-id-mock, with the
+  # image's tag and digest as its defaults (scripts/chart-publish.sh). Only for a push to main or
+  # of a v* tag: the script refuses any other ref, which a manual run can have.
+  chart:
+    needs: publish
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      # No cache: what this job installs goes into what it publishes, and a cache of this
+      # repository is written by jobs that run a pull request's code.
+      - uses: jetify-com/devbox-install-action@05e954310554b6122a26b4880d69937f61b1eb2e # v0.16.0
+        with:
+          enable-cache: false
+          refresh-cli: true
+          devbox-version: 0.23.0
+          sha256-checksum: 2fd0e6ca5d54b14e6eca9ee25d5ab99288eb22de050e42c4dc2f4c27a5a85e1f # the devbox binary in devbox_0.23.0_linux_amd64.tar.gz
+      - name: package and push the chart
+        env:
+          REGISTRY_TOKEN: ${{ github.token }}
+          IMAGE_DIGEST: ${{ needs.publish.outputs.digest }}
+        run: devbox run -- sh scripts/chart-publish.sh

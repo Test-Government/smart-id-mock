@@ -7,3 +7,10 @@ build
 .idea
 docs/
 *.md
+
+# The Helm chart and its gate are not part of the image.
+helm/
+scripts/
+devbox.json
+devbox.lock
+.devbox/

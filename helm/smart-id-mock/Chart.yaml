@@ -1,0 +1,20 @@
+apiVersion: v2
+name: smart-id-mock
+description: >-
+  Kubernetes deployment of smart-id-mock (Test-Government/smart-id-mock), a mock of SK's
+  Smart-ID RP API v3 for tests. A test tool with no support promise, never for production.
+type: application
+# The chart has no releases of its own: version and appVersion are the mock's version
+# (build.gradle.kts) and change only together with it. scripts/chart.sh fails when they differ.
+# A published chart gets its version from scripts/chart-publish.sh.
+version: 0.1.0-SNAPSHOT
+appVersion: "0.1.0-SNAPSHOT"
+kubeVersion: ">=1.25.0-0"
+keywords:
+  - smart-id
+  - mock
+  - test
+  - eid
+home: https://github.com/Test-Government/smart-id-mock
+sources:
+  - https://github.com/Test-Government/smart-id-mock
