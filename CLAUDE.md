@@ -54,6 +54,21 @@ curl localhost:8080/health   # {"status":"ok"}
 docker compose up --build    # mock + eid-test-pki together
 ```
 
+## Helm chart & gate
+
+`helm/smart-id-mock` deploys the mock on Kubernetes (one pod, `Recreate`, Pod Security "restricted"),
+modelled on the sibling mobile-id-mock and ee-eid-test-pki charts. `devbox run ci` (`scripts/ci.sh` →
+`scripts/chart.sh`) is the gate: shellcheck, hadolint, actionlint, then the chart is linted, rendered,
+validated, unit-tested (`helm/smart-id-mock/tests`) and compared with the mock. It needs devbox (Linux/WSL),
+not Docker. Things the gate holds together — change them in the same commit:
+
+- A new env var in `MockConfig` needs a key under `config` in `values.yaml` + `values.schema.json` and a
+  row in the README's env-var table (same default in all three).
+- `version`/`appVersion` in `Chart.yaml` equal `version` in `build.gradle.kts`.
+- `security.runAsUser`/`runAsGroup` equal `USER` in the `Dockerfile`.
+- `helm/smart-id-mock/README.md` is generated: edit `README.md.gotmpl` or the `# --` comments in
+  `values.yaml`, then run `devbox run -- helm-docs --chart-search-root helm`.
+
 ## Conventions
 
 - **LF line endings are enforced** via `.gitattributes` (`gradlew`, `*.sh`, `Dockerfile` must stay
@@ -64,7 +79,9 @@ docker compose up --build    # mock + eid-test-pki together
 
 Multi-stage `Dockerfile`: full JDK builds via `installDist`, then a **JRE-on-Alpine** runtime
 (~355 MB image) that ships busybox `wget` for the baked `HEALTHCHECK` against `/health`. Base tags
-are pinned to a patch build for reproducibility. `.github/workflows/ci.yml` runs `test` on every
-push/PR, then a gated `publish` job pushes a multi-arch (amd64+arm64) image to
-`ghcr.io/test-government/smart-id-mock` on `main` and `v*` tags (never on PRs). GHA layer cache is
-enabled. This mirrors the sibling PKI repo's pipeline.
+are pinned to a patch build for reproducibility. The image runs as the numeric user `65532`.
+`.github/workflows/ci.yml` runs `gate` (the organisation's shared `devbox run ci` job) and `test` on
+every push/PR, then a gated `publish` job pushes a multi-arch (amd64+arm64) image to
+`ghcr.io/test-government/smart-id-mock` on `main` and `v*` tags (never on PRs), and a `chart` job pushes
+the Helm chart for that image to `oci://ghcr.io/test-government/charts/smart-id-mock`
+(`scripts/chart-publish.sh`). GHA layer cache is enabled. This mirrors the sibling PKI repo's pipeline.

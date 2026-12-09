@@ -63,6 +63,7 @@ configured test accounts there's a filterable/sortable HTML table at `/admin/acc
 | `RP_NAME`             | `DEMO`                                 | DEMO relying party name                |
 | `COMPLETION_DELAY_MS` | `1000`                                 | Delay before a session completes       |
 | `SESSION_TTL_MINUTES` | `5`                                    | In-memory session retention            |
+| `SCHEME_NAME`         | `smart-id-demo`                        | Scheme name in the signed authentication payload |
 | `DEVICE_LINK_BASE`    | `http://localhost:8080/device-link`    | Base URL in device-link init responses |
 | `CALLBACK_TLS_INSECURE` | `false`                              | Skip TLS verification on same-device callbacks |
 
@@ -78,6 +79,27 @@ unfired callback.
 Set `CALLBACK_TLS_INSECURE=true` when the RP's same-device (Web2App/App2App) callback endpoint serves a
 self-signed or privately-issued cert (e.g. a local dev proxy) — the mock will skip certificate and hostname
 verification when firing that callback. Test use only; leave it `false` in any shared environment.
+
+## On Kubernetes
+
+[`helm/smart-id-mock`](helm/smart-id-mock/README.md) is a Helm chart for the mock: one pod, a Service,
+the configuration above as values. Its README has the values, what the chart needs (a test PKI, an
+image) and its limits. It follows the charts of the sibling
+[mobile-id-mock](https://github.com/Test-Government/mobile-id-mock) and
+[ee-eid-test-pki](https://github.com/Test-Government/ee-eid-test-pki).
+
+```bash
+helm install sid ./helm/smart-id-mock \
+  --set pki.baseUrl=http://<pki service>.<namespace>.svc:8082 \
+  --set image.tag=sha-<short commit>
+```
+
+`devbox run ci` ([devbox](https://www.jetify.com/devbox), `scripts/ci.sh`) lints, renders, validates and
+unit-tests the chart without a cluster and checks that it agrees with the mock: the variables it sets
+and their defaults, the version, the image's user. It also lints the scripts, the `Dockerfile` and the
+workflow. CI publishes the chart to `oci://ghcr.io/test-government/charts/smart-id-mock` together with
+the image, with that image's tag and digest as its defaults: `x.y.z-dev.<time>.g<commit>` for a push to
+`main`, `x.y.z` for a tag `vx.y.z`.
 
 ## Acceptance
 
