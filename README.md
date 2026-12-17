@@ -89,7 +89,7 @@ are those the Mobile-ID mock uses for the same thing, so one dashboard reads bot
 |---|---|
 | `http_server_requests_seconds` | Histogram of every answered request, by `method`, `uri` and `status`. `uri` is the route (`/smart-id-rp/v3/session/{sessionId}`), never a concrete path: no document number and no session id is in a label. A path that is no route is `NOT_FOUND`. A status poll is in it with the time it was held open. |
 | `mock_sessions_live` | Sessions the mock holds: created and not yet past their retention. |
-| `mock_pki_requests_seconds` | Histogram of the mock's requests to ee-eid-test-pki, by `operation` (`issue`, `fetch`) and `outcome` (`success`, `error`, `timeout`). All six series are there from the start, at 0. |
+| `mock_pki_requests_seconds` | Histogram of the mock's requests to ee-eid-test-pki, by `operation` (`issue`, `fetch`) and `outcome` (`success`, `error`, `timeout`). All six series are there from the start, at 0. The mock sets no timeout on these requests, so `timeout` stays 0: a PKI that does not answer holds the request. |
 | `process_cpu_seconds_total`, `process_resident_memory_bytes`, `jvm_*`, `process_*`, `system_*` | The process and the JVM. |
 
 A scrape is neither counted nor logged. The Mobile-ID mock's `mock_sessions_evicted_total` and

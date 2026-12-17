@@ -11,7 +11,7 @@ public interface PkiRequests {
     String SUCCESS = "success";
     /** The PKI answered something else, could not be reached, or the connection failed. */
     String ERROR = "error";
-    /** The request timed out. */
+    /** The request timed out. The provider sets no timeout today, so nothing reports this yet. */
     String TIMEOUT = "timeout";
 
     /** Counts nothing. */
