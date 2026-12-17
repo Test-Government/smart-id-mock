@@ -5,7 +5,6 @@ on:
     branches: [ main ]
     tags: ['v*']
   pull_request:
-  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -36,11 +35,15 @@ jobs:
           chmod +x gradlew
           ./gradlew build --no-daemon
 
-  # Builds and pushes the smart-id-mock image to GHCR. Gated on tests passing,
-  # and never runs for PRs — only main pushes and v* tags reach this job.
+  # Builds and pushes the smart-id-mock image to GHCR, once gate and test have passed. Publishes
+  # from a push to main or of a v* tag, in this repository, on the first attempt of the run only:
+  # a re-run publishes nothing, and a failed publish is repaired by a new commit. The workflow
+  # cannot be started by hand, and a fork's push neither builds nor pushes here.
   publish:
     needs: [gate, test]
-    if: github.event_name != 'pull_request'
+    if: >-
+      github.repository == 'Test-Government/smart-id-mock' && github.event_name == 'push'
+      && github.run_attempt == 1
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -56,6 +59,8 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      # sha-<short> for every build; <version> as well for a v<version> tag. No `latest`: a
+      # consumer pins a tag that is not moved.
       - id: meta
         uses: docker/metadata-action@v5
         with:
@@ -63,7 +68,6 @@ jobs:
           tags: |
             type=semver,pattern={{version}}
             type=sha
-            type=raw,value=latest,enable={{is_default_branch}}
       - id: build
         uses: docker/build-push-action@v6
         with:
@@ -76,11 +80,10 @@ jobs:
           cache-to: type=gha,mode=max
 
   # The chart of that image, to oci://ghcr.io/test-government/charts/smart-id-mock, with the
-  # image's tag and digest as its defaults (scripts/chart-publish.sh). Only for a push to main or
-  # of a v* tag: the script refuses any other ref, which a manual run can have.
+  # image's tag and digest as its defaults (scripts/chart-publish.sh). It runs when publish did,
+  # and the script refuses any ref but main and a v* tag.
   chart:
     needs: publish
-    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:

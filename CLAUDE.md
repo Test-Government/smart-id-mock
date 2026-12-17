@@ -82,6 +82,7 @@ Multi-stage `Dockerfile`: full JDK builds via `installDist`, then a **JRE-on-Alp
 are pinned to a patch build for reproducibility. The image runs as the numeric user `65532`.
 `.github/workflows/ci.yml` runs `gate` (the organisation's shared `devbox run ci` job) and `test` on
 every push/PR, then a gated `publish` job pushes a multi-arch (amd64+arm64) image to
-`ghcr.io/test-government/smart-id-mock` on `main` and `v*` tags (never on PRs), and a `chart` job pushes
+`ghcr.io/test-government/smart-id-mock` on `main` and `v*` tags (never on PRs, never by hand, never on a
+re-run; tags `sha-<commit>` and the version, no `latest`), and a `chart` job pushes
 the Helm chart for that image to `oci://ghcr.io/test-government/charts/smart-id-mock`
 (`scripts/chart-publish.sh`). GHA layer cache is enabled. This mirrors the sibling PKI repo's pipeline.
