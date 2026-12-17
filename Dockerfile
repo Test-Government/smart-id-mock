@@ -14,6 +14,9 @@ RUN chmod +x gradlew && ./gradlew --no-daemon installDist
 
 # --- runtime stage ---
 FROM eclipse-temurin:25.0.5.1_2-jre-alpine@sha256:69c2a26e9894016e274c880fa542956d005b3755f84db765145185e87405bd89 AS runtime
+# The base image is pinned by digest and is rebuilt less often than Alpine publishes fixes: take
+# the fixed packages of its Alpine release at build time.
+RUN apk upgrade --no-cache
 WORKDIR /app
 COPY --from=build /src/build/install/smart-id-mock/ ./
 # A numeric user, so that "not root" can be checked without looking into the image (the Helm
