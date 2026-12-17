@@ -75,6 +75,9 @@ devbox (Linux/WSL), not Docker. Things the gate holds together — change them i
 
 - **LF line endings are enforced** via `.gitattributes` (`gradlew`, `*.sh`, `Dockerfile` must stay
   LF — a CRLF shebang breaks the Linux Docker build). Don't let an editor rewrite them to CRLF.
+- **`GET /metrics`** (`metrics/MockMetrics`) uses the names and buckets of mobile-id-mock's; a label
+  never holds a document number, a session id or a path a caller wrote (`MetricsSpec`). The chart's
+  `metricsPath` helper is held to `MockMetrics.PATH` by the gate.
 - **`docs/openapi.json` is generated** on every build from `@OpenApi` annotations — never hand-edit.
 
 ## Docker & CI
