@@ -18,7 +18,7 @@ services:
       # Base for the device link. Must be the mock's externally reachable URL.
       - DEVICE_LINK_BASE=http://localhost:9999/device-link
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     networks:
       - smart-id
 

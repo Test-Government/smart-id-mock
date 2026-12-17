@@ -1,7 +1,6 @@
 #!/bin/sh
 # The gate: `devbox run ci`. One check per line; the first that fails ends the run.
-# Nothing here needs Docker, a cluster or a credential. The mock itself is built and tested by
-# the test job of .github/workflows/ci.yml (./gradlew build).
+# Nothing here needs Docker, a cluster or a credential. The JDK and the tools are devbox.json's.
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -10,11 +9,23 @@ step() {
     "$@"
 }
 
+step gitleaks git --redact --no-banner .
 step shellcheck scripts/*.sh
-step hadolint --failure-threshold error Dockerfile
+# docker-compose.yml publishes ports on loopback only: every entry of a `ports:` list starts with
+# 127.0.0.1, and there is at least one. A `ports:` written any other way fails as well.
+# shellcheck disable=SC2016 # $0 is awk's
+step awk '/^ *#/ { next } /^ *ports: *$/ { p = 1; next } p && /^ *- / { n++; if ($0 !~ /^ *- "127\.0\.0\.1:/) { bad = 1; print FNR ": " $0 }; next } { p = 0; if (/^ *ports:/) { bad = 1; print FNR ": " $0 } } END { exit bad || !n }' docker-compose.yml
+step hadolint Dockerfile
 step actionlint .github/workflows/*.yml
+# What actionlint does not look for: actions that are not pinned by commit, tokens with more
+# rights than a job needs, text of an event pasted into a script. Offline: it reads the files only.
+step zizmor --offline .github/workflows
 # The Helm chart: lint, render, validate, unit tests and its agreement with the mock, in a
 # script of its own because it loops over Kubernetes versions and values files.
 step sh scripts/chart.sh
+# The mock itself: compile, Spock specs and the acceptance checks.
+step ./gradlew build
+# The build rewrites docs/openapi.json from the annotations; the committed copy has to be that text.
+step git diff --exit-code -- docs/openapi.json
 
 printf '\n== ci: all checks passed\n'

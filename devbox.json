@@ -10,7 +10,9 @@
     "kubeconform":                          "latest",
     "yamllint":                             "latest",
     "yamale":                               "latest",
-    "temurin-bin-25":                       "latest"
+    "temurin-bin-25":                       "latest",
+    "gitleaks":                             "latest",
+    "zizmor":                               "latest"
   },
   "shell": {
     "scripts": {
