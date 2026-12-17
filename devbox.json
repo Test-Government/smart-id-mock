@@ -9,7 +9,8 @@
     "helm-docs":                            "latest",
     "kubeconform":                          "latest",
     "yamllint":                             "latest",
-    "yamale":                               "latest"
+    "yamale":                               "latest",
+    "temurin-bin-25":                       "latest"
   },
   "shell": {
     "scripts": {

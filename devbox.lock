@@ -405,6 +405,34 @@
         }
       }
     },
+    "temurin-bin-25@latest": {
+      "last_modified": "2026-12-15T06:00:05Z",
+      "resolved": "github:NixOS/nixpkgs/082643466abda56ec087bdb1279e1e1777d9c5ca#temurin-bin-25",
+      "source": "devbox-search",
+      "version": "25.0.5.1",
+      "systems": {
+        "aarch64-darwin": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/hjlxsrp6br74i9gjsq32gj2n4wn0nq8m-temurin-bin-25.0.5.1",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/hjlxsrp6br74i9gjsq32gj2n4wn0nq8m-temurin-bin-25.0.5.1"
+        },
+        "x86_64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/rm2i03lg83yhbh6awb0gndc6impj6kap-temurin-bin-25.0.5.1",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/rm2i03lg83yhbh6awb0gndc6impj6kap-temurin-bin-25.0.5.1"
+        }
+      }
+    },
     "yamale@latest": {
       "last_modified": "2026-11-22T18:15:35Z",
       "resolved": "github:NixOS/nixpkgs/619c39f6eac5d1ed6b8f073a9414baf7034b2356#yamale",

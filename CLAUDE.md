@@ -45,7 +45,8 @@ acceptance checks driven by SK's `smart-id-java-client`.
 
 ## Build & verify
 
-Java 25 (Gradle toolchain pins `JavaLanguageVersion.of(25)`). On Windows, run via the wrapper:
+Java 25 (Gradle toolchain pins `JavaLanguageVersion.of(25)`). `devbox.json` has that JDK: where no
+Java 25 is installed, prefix the commands with `devbox run --`. On Windows, run via the wrapper:
 
 ```bash
 ./gradlew build              # compile + test (Spock + acceptance)
