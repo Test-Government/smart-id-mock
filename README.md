@@ -80,6 +80,23 @@ Set `CALLBACK_TLS_INSECURE=true` when the RP's same-device (Web2App/App2App) cal
 self-signed or privately-issued cert (e.g. a local dev proxy) — the mock will skip certificate and hostname
 verification when firing that callback. Test use only; leave it `false` in any shared environment.
 
+## Metrics
+
+`GET /metrics` answers in the Prometheus text format, always, on the mock's one port. The names
+are those the Mobile-ID mock uses for the same thing, so one dashboard reads both.
+
+| Name | What |
+|---|---|
+| `http_server_requests_seconds` | Histogram of every answered request, by `method`, `uri` and `status`. `uri` is the route (`/smart-id-rp/v3/session/{sessionId}`), never a concrete path: no document number and no session id is in a label. A path that is no route is `NOT_FOUND`. A status poll is in it with the time it was held open. |
+| `mock_sessions_live` | Sessions the mock holds: created and not yet past their retention. |
+| `mock_pki_requests_seconds` | Histogram of the mock's requests to ee-eid-test-pki, by `operation` (`issue`, `fetch`) and `outcome` (`success`, `error`, `timeout`). All six series are there from the start, at 0. |
+| `process_cpu_seconds_total`, `process_resident_memory_bytes`, `jvm_*`, `process_*`, `system_*` | The process and the JVM. |
+
+A scrape is neither counted nor logged. The Mobile-ID mock's `mock_sessions_evicted_total` and
+`mock_status_polls_open` are not here: this mock's store has no bound, and it does not count
+open polls. The chart can tell a Prometheus about the endpoint (`helm/smart-id-mock/README.md`,
+"Metrics").
+
 ## On Kubernetes
 
 [`helm/smart-id-mock`](helm/smart-id-mock/README.md) is a Helm chart for the mock: one pod, a Service,

@@ -17,13 +17,13 @@ import ee.testgov.smartidmock.http.NotFoundException;
 import ee.testgov.smartidmock.http.MockDeviceLinkRoutes;
 import ee.testgov.smartidmock.http.SessionStatusRoutes;
 import ee.testgov.smartidmock.http.SignatureRoutes;
+import ee.testgov.smartidmock.metrics.MockMetrics;
 import ee.testgov.smartidmock.outcome.OutcomeEngine;
 import ee.testgov.smartidmock.outcome.TestAccounts;
 import ee.testgov.smartidmock.pki.CertificateProvider;
 import ee.testgov.smartidmock.pki.EidTestPkiCertificateProvider;
 import ee.testgov.smartidmock.session.InMemorySessionStore;
 import ee.testgov.smartidmock.session.SessionService;
-import ee.testgov.smartidmock.session.SessionStore;
 import ee.testgov.smartidmock.signature.Signer;
 import io.javalin.Javalin;
 import io.javalin.http.Context;
@@ -65,12 +65,18 @@ public final class Application {
 
     /** Builds the Javalin application without starting it, so tests can drive it with {@code JavalinTest}. */
     public static Javalin create(MockConfig config) {
-        return create(config, new EidTestPkiCertificateProvider(config.pkiBaseUrl()));
+        MockMetrics metrics = new MockMetrics();
+        return create(config, new EidTestPkiCertificateProvider(config.pkiBaseUrl(), metrics), metrics);
     }
 
     /** Overload allowing a substitute {@link CertificateProvider} (used by tests). */
     public static Javalin create(MockConfig config, CertificateProvider certificateProvider) {
-        SessionStore store = new InMemorySessionStore(config.sessionTtl());
+        return create(config, certificateProvider, new MockMetrics());
+    }
+
+    private static Javalin create(MockConfig config, CertificateProvider certificateProvider, MockMetrics metrics) {
+        InMemorySessionStore store = new InMemorySessionStore(config.sessionTtl());
+        metrics.sessionsLive(store, InMemorySessionStore::live);
         SessionService sessions = new SessionService(store, config, certificateProvider, new Signer(),
                 new CallbackClient(config.callbackTlsInsecure()));
         OutcomeEngine outcome = new OutcomeEngine(new TestAccounts());
@@ -80,19 +86,26 @@ public final class Application {
             cfg.startup.showOldJavalinVersionWarning = false;
             cfg.concurrency.useVirtualThreads = true;
             cfg.jsonMapper(jsonMapper());
+            cfg.events.serverStopped(metrics::close);
 
-            // Access log: one line per interaction, keyed by matched route template rather than the
-            // concrete path — the document number is already logged (with its outcome) by SessionService,
-            // so this stays a clean per-route line instead of repeating the identifier.
+            // Access log and request metrics: one line and one observation per interaction, keyed by
+            // matched route template rather than the concrete path — the document number is already
+            // logged (with its outcome) by SessionService, and it is in no label. A scrape is neither
+            // logged nor counted: it is not traffic of the mock.
             cfg.requestLogger.http((ctx, ms) -> {
-                // ctx.endpoint() throws for unmatched routes (404s), so fall back to the concrete path.
+                // ctx.endpoint() throws for unmatched routes (404s): the log has the concrete path
+                // then, the metrics one fixed word.
                 String route;
                 try {
                     route = ctx.endpoint().path;
                 } catch (RuntimeException e) {
-                    route = ctx.path();
+                    route = null;
                 }
-                log.info("{} {} -> {} ({} ms)", ctx.method(), route, ctx.statusCode(), Math.round(ms));
+                if (MockMetrics.PATH.equals(route)) {
+                    return;
+                }
+                metrics.request(ctx.req().getMethod(), route == null ? MockMetrics.NO_ROUTE : route, ctx.statusCode(), ms);
+                log.info("{} {} -> {} ({} ms)", ctx.method(), route == null ? ctx.path() : route, ctx.statusCode(), Math.round(ms));
             });
 
             // A configured port of 0 means "bind a random free port" (used by tests); document the
@@ -118,6 +131,7 @@ public final class Application {
                     (e, ctx) -> ctx.status(404).json(new ApiError(404, e.getMessage())));
 
             cfg.routes.get("/health", Application::health);
+            cfg.routes.get(MockMetrics.PATH, ctx -> metrics(ctx, metrics));
 
             SessionStatusRoutes.register(cfg.routes, sessions);
             AuthenticationRoutes.register(cfg.routes, sessions, outcome);
@@ -137,6 +151,13 @@ public final class Application {
     }
 
     public record Health(String status) {
+    }
+
+    @OpenApi(summary = "The mock's metrics in the Prometheus text format", path = "/metrics", methods = HttpMethod.GET, tags = "Metrics",
+            responses = @OpenApiResponse(status = "200", content = @OpenApiContent(from = String.class, mimeType = "text/plain")))
+    private static void metrics(Context ctx, MockMetrics metrics) {
+        ctx.contentType(MockMetrics.CONTENT_TYPE);
+        ctx.result(metrics.scrape());
     }
 
     private static JavalinJackson jsonMapper() {

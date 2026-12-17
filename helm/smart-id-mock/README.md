@@ -107,6 +107,25 @@ The outcomes set over `/admin/accounts` are kept in the pod as well and are gone
   front of the Service; the chart has no Ingress and no NetworkPolicy.
 - Signing or verifying the image is the cluster's matter; the chart offers `image.digest`.
 
+## Metrics
+
+The mock serves its metrics at `/metrics` of its one port, always, in the Prometheus text
+format: request rate and latency by route and status (`http_server_requests_seconds`), the
+sessions it holds (`mock_sessions_live`), its requests to the PKI
+(`mock_pki_requests_seconds`), and the process and the JVM (`process_cpu_seconds_total`,
+`process_resident_memory_bytes`, `jvm_*`). The repository's README, "Metrics", has the table.
+The chart has two ways to tell a Prometheus about it, both off by default:
+
+- `metrics.serviceMonitor.enabled: true` renders a ServiceMonitor that selects the mock's
+  Service: for a cluster with the Prometheus Operator. Put the labels that Prometheus selects
+  its monitors by into `metrics.serviceMonitor.labels`. A cluster without the ServiceMonitor
+  type refuses the installation.
+- `metrics.podAnnotations.enabled: true` puts `prometheus.io/scrape`, `prometheus.io/port` and
+  `prometheus.io/path` on the pod: for a Prometheus that finds its targets by annotations.
+
+Whoever can call the mock can read its metrics: they are on the same port and behind the same
+Service, and there is no credential. They hold no document number and no session id.
+
 ## Memory
 
 `resources` is empty by default: the mock has not been load-tested, and the chart does not
@@ -169,6 +188,11 @@ keys, also under `image`, `pki`, `config`, `service`, `serviceAccount`, `probes`
 | image.pullSecrets | list | `[]` | Names of the pull secrets, as `- name: <secret>`. Used by the mock's pod and the `helm test` pod. |
 | image.repository | string | `"ghcr.io/test-government/smart-id-mock"` | The mock's image. Behind a registry mirror only this changes. |
 | image.tag | string | appVersion | Image tag. Empty means the chart's appVersion: chart `x.y.z` runs image `x.y.z`. A build of `main` has the tag `sha-<short commit>`. `latest` is refused. |
+| metrics.podAnnotations.enabled | bool | `false` | Put `prometheus.io/scrape`, `prometheus.io/port` and `prometheus.io/path` on the mock's pod: for a Prometheus that finds its targets by these annotations, where there is no ServiceMonitor type. |
+| metrics.serviceMonitor.enabled | bool | `false` | Render a ServiceMonitor (`monitoring.coreos.com/v1`) that selects the mock's Service: for a cluster with the Prometheus Operator. Without that custom resource type in the cluster the installation fails; use `metrics.podAnnotations` there. |
+| metrics.serviceMonitor.interval | string | `""` | How often Prometheus scrapes, for example `15s`. Empty: that Prometheus's own interval. |
+| metrics.serviceMonitor.labels | object | `{}` | Extra labels of the ServiceMonitor: the ones the Prometheus selects its monitors by, for example `release: <name of the Prometheus release>`. |
+| metrics.serviceMonitor.scrapeTimeout | string | `""` | How long one scrape may take, for example `10s`. Empty: that Prometheus's own timeout. |
 | nameOverride | string | `""` | Replaces the chart name in object names and labels. |
 | nodeSelector | object | `{}` | Node selector of the mock's pod and the `helm test` pod. |
 | pki.baseUrl | string | `""` | REQUIRED. The management API of the ee-eid-test-pki the mock gets its certificates and keys from (`PKI_BASE_URL`), for example `http://<pki service>.<namespace>.svc:8082`. There is no default: the chart cannot know the name of that Service, and a wrong guess shows only when the first `OK` flow answers 500. |

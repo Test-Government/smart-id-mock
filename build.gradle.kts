@@ -27,6 +27,8 @@ dependencies {
     implementation("com.github.ben-manes.caffeine:caffeine:3.1.8")
     implementation("org.bouncycastle:bcpkix-jdk18on:1.84")
     implementation("org.slf4j:slf4j-simple:2.0.16")
+    // GET /metrics: Micrometer's meters in the Prometheus text format (metrics/MockMetrics).
+    implementation("io.micrometer:micrometer-registry-prometheus:1.18.0")
 
     // OpenAPI: spec generated at compile time from @OpenApi annotations, served + Swagger UI.
     implementation("io.javalin.community.openapi:javalin-openapi-plugin:7.2.2")

@@ -41,6 +41,12 @@ public final class InMemorySessionStore implements SessionStore {
                 .findFirst();
     }
 
+    /** The sessions the store holds and still finds: those past their retention are dropped first. */
+    public long live() {
+        cache.cleanUp();
+        return cache.estimatedSize();
+    }
+
     @Override
     public void update(String sessionId, Consumer<Session> mutator) {
         cache.asMap().computeIfPresent(sessionId, (id, session) -> {
