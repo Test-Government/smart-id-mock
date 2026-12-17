@@ -96,8 +96,9 @@ helm install sid ./helm/smart-id-mock \
 
 `devbox run ci` ([devbox](https://www.jetify.com/devbox), `scripts/ci.sh`) lints, renders, validates and
 unit-tests the chart without a cluster and checks that it agrees with the mock: the variables it sets
-and their defaults, the version, the image's user. It also lints the scripts, the `Dockerfile` and the
-workflow. CI publishes the chart to `oci://ghcr.io/test-government/charts/smart-id-mock` together with
+and their defaults, the version, the image's user. It also scans for secrets, lints the scripts, the `Dockerfile` and the
+workflow, and builds and tests the mock (`./gradlew build`): Devbox provides the JDK 25 that needs, and
+with a JDK 25 of your own `./gradlew` works without Devbox. CI publishes the chart to `oci://ghcr.io/test-government/charts/smart-id-mock` together with
 the image, with that image's tag and digest as its defaults: `x.y.z-dev.<time>.g<commit>` for a push to
 `main`, `x.y.z` for a tag `vx.y.z`.
 

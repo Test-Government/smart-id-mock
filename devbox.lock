@@ -91,6 +91,54 @@
       "last_modified": "2026-11-22T18:15:35Z",
       "resolved": "github:NixOS/nixpkgs/619c39f6eac5d1ed6b8f073a9414baf7034b2356?lastModified=1795371335&narHash=sha256-oa2P5WZer1A4wuhatl92JyHHEjrrOdIyuvTuI5LUi9Q%3D"
     },
+    "gitleaks@latest": {
+      "last_modified": "2026-12-15T06:00:05Z",
+      "resolved": "github:NixOS/nixpkgs/082643466abda56ec087bdb1279e1e1777d9c5ca#gitleaks",
+      "source": "devbox-search",
+      "version": "8.30.1",
+      "systems": {
+        "aarch64-darwin": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/94697f5mnk6qxq1bi813h6b1qldsv9p6-gitleaks-8.30.1",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/94697f5mnk6qxq1bi813h6b1qldsv9p6-gitleaks-8.30.1"
+        },
+        "aarch64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/fmpcp4lraxsh12glmii96lw2q9980r8a-gitleaks-8.30.1",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/fmpcp4lraxsh12glmii96lw2q9980r8a-gitleaks-8.30.1"
+        },
+        "x86_64-darwin": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/v5x4dkl13y4nxhcaq4xmrwkidy44gv9p-gitleaks-8.30.1",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/v5x4dkl13y4nxhcaq4xmrwkidy44gv9p-gitleaks-8.30.1"
+        },
+        "x86_64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/vg75dbxfwa0cyrfww7hsqrd8jzzr8si7-gitleaks-8.30.1",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/vg75dbxfwa0cyrfww7hsqrd8jzzr8si7-gitleaks-8.30.1"
+        }
+      }
+    },
     "hadolint@latest": {
       "last_modified": "2026-11-22T18:15:35Z",
       "resolved": "github:NixOS/nixpkgs/619c39f6eac5d1ed6b8f073a9414baf7034b2356#hadolint",
@@ -405,6 +453,34 @@
         }
       }
     },
+    "temurin-bin-25@latest": {
+      "last_modified": "2026-12-15T06:00:05Z",
+      "resolved": "github:NixOS/nixpkgs/082643466abda56ec087bdb1279e1e1777d9c5ca#temurin-bin-25",
+      "source": "devbox-search",
+      "version": "25.0.5.1",
+      "systems": {
+        "aarch64-darwin": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/hjlxsrp6br74i9gjsq32gj2n4wn0nq8m-temurin-bin-25.0.5.1",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/hjlxsrp6br74i9gjsq32gj2n4wn0nq8m-temurin-bin-25.0.5.1"
+        },
+        "x86_64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/rm2i03lg83yhbh6awb0gndc6impj6kap-temurin-bin-25.0.5.1",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/rm2i03lg83yhbh6awb0gndc6impj6kap-temurin-bin-25.0.5.1"
+        }
+      }
+    },
     "yamale@latest": {
       "last_modified": "2026-11-22T18:15:35Z",
       "resolved": "github:NixOS/nixpkgs/619c39f6eac5d1ed6b8f073a9414baf7034b2356#yamale",
@@ -516,6 +592,44 @@
             }
           ],
           "store_path": "/nix/store/gz9p7p65wnf0bvq9s9mzdp0ysa6lw877-python3.14-yamllint-1.38.0"
+        }
+      }
+    },
+    "zizmor@latest": {
+      "last_modified": "2026-12-15T06:00:05Z",
+      "resolved": "github:NixOS/nixpkgs/082643466abda56ec087bdb1279e1e1777d9c5ca#zizmor",
+      "source": "devbox-search",
+      "version": "1.33.1",
+      "systems": {
+        "aarch64-darwin": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/fd25lh5j3906cvcaqgkzabdncvxkwwk2-zizmor-1.33.1",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/fd25lh5j3906cvcaqgkzabdncvxkwwk2-zizmor-1.33.1"
+        },
+        "aarch64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/a96mbs5h48d4x3khndaki8iylgn8ckjm-zizmor-1.33.1",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/a96mbs5h48d4x3khndaki8iylgn8ckjm-zizmor-1.33.1"
+        },
+        "x86_64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/pps9b7qj5cy00zba1834zjr9qp7pm63n-zizmor-1.33.1",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/pps9b7qj5cy00zba1834zjr9qp7pm63n-zizmor-1.33.1"
         }
       }
     }
