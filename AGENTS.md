@@ -62,7 +62,10 @@ modelled on the sibling mobile-id-mock and ee-eid-test-pki charts. `devbox run c
 `scripts/chart.sh`) is the gate: gitleaks, shellcheck, hadolint, actionlint, zizmor (`.github/zizmor.yml`), then the chart
 is linted, rendered, validated, unit-tested (`helm/smart-id-mock/tests`) and compared with the mock, and
 last `./gradlew build` with the committed `docs/openapi.json` held to what the build writes. It needs
-devbox (Linux/WSL), not Docker. Things the gate holds together — change them in the same commit:
+devbox (Linux/WSL), not Docker. `devbox run e2e` (`scripts/e2e.sh`, `e2e/`) is the cluster half and
+does need Docker: the image built, the PKI's published chart and this chart on a kind cluster, asked
+through a node port. `e2e/kind-cluster.yaml` pins the node image of the kind in `devbox.lock`; the gate
+fails when the two differ. Things the gate holds together — change them in the same commit:
 
 - A new env var in `MockConfig` needs a key under `config` in `values.yaml` + `values.schema.json` and a
   row in the README's env-var table (same default in all three).

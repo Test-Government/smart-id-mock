@@ -115,7 +115,12 @@ helm install sid ./helm/smart-id-mock \
 unit-tests the chart without a cluster and checks that it agrees with the mock: the variables it sets
 and their defaults, the version, the image's user. It also scans for secrets, lints the scripts, the `Dockerfile` and the
 workflow, and builds and tests the mock (`./gradlew build`): Devbox provides the JDK 25 that needs, and
-with a JDK 25 of your own `./gradlew` works without Devbox. CI publishes the chart to `oci://ghcr.io/test-government/charts/smart-id-mock` together with
+with a JDK 25 of your own `./gradlew` works without Devbox.
+
+`devbox run e2e` (`scripts/e2e.sh`) is the cluster half and needs a Docker daemon: it builds the image,
+installs the test PKI and the chart on a kind cluster, in a namespace that enforces the Pod Security
+"restricted" profile, and asks the mock through a node port: a refusing account, an OK account whose
+certificate chains to the PKI's root, an upgrade and a rollback, and `/metrics`. CI publishes the chart to `oci://ghcr.io/test-government/charts/smart-id-mock` together with
 the image, with that image's tag and digest as its defaults: `x.y.z-dev.<time>.g<commit>` for a push to
 `main`, `x.y.z` for a tag `vx.y.z`.
 
