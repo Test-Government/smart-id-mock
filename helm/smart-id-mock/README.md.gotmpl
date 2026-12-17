@@ -189,12 +189,13 @@ behind a mirror needs no second image. `tests.image` names another image that ha
 - **A chart from a checkout names its own image**: only a published chart has an image behind
   its defaults.
 - **Nothing is signed**: no signature, SBOM or provenance comes with the image or the chart.
-- **Not installed on a cluster by any check.** The gate (`devbox run ci`) lints, renders,
-  validates and unit-tests the chart, and compares it with the mock; no check of this
-  repository installs it. It was installed once by hand, with the PKI's chart, on a kind
-  cluster (Kubernetes 1.35) in a namespace that enforces the "restricted" profile: the pod
-  became ready, `helm test` passed and a notification authentication ended `OK`. A device-link
-  flow and its same-device callback were not tried there.
+- **Installed on one kind of cluster.** The gate (`devbox run ci`) lints, renders, validates
+  and unit-tests the chart, and compares it with the mock. Its cluster half (`devbox run e2e`,
+  the check `e2e / ci` of a pull request) installs it with the PKI's chart on a kind cluster,
+  in a namespace that enforces the "restricted" profile: the pod becomes ready, `helm test`
+  passes, a notification authentication ends `OK`, an upgrade and a rollback replace the pod.
+  A device-link flow and its same-device callback are not tried there, and no other
+  Kubernetes distribution is.
 - **No metrics.** The mock serves none, so the chart has no ServiceMonitor and no scrape
   annotations.
 - **The stop is not graceful.** The mock has no setting for finishing its open requests when

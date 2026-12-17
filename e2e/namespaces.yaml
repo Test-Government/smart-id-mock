@@ -1,0 +1,25 @@
+# The two namespaces of scripts/e2e.sh.
+#
+# The mock's namespace enforces the Pod Security "restricted" profile: a pod that breaks it is
+# not created there, so the chart's pods exist only if they meet it. The script first shows that
+# the namespace does refuse (a privileged pod, asked for with --dry-run=server). The warning is
+# for a person who reads the log; no check reads it.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: sid
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/warn-version: latest
+---
+# The test PKI, from its own chart (e2e/pki-values.yaml). Its pod meets the profile as well, so
+# this namespace enforces it too.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: pki
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest

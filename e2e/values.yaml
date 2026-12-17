@@ -1,0 +1,12 @@
+# The values scripts/e2e.sh installs the chart with on its kind cluster. They belong to that
+# cluster and to nothing else, which is why they are not in the chart's directory. The image is
+# not among them: the script names the one it built.
+fullnameOverride: smart-id-mock
+pki:
+  baseUrl: http://eid-test-pki.pki.svc:8082
+service:
+  type: NodePort
+  nodePort: 30080
+metrics:
+  podAnnotations:
+    enabled: true
